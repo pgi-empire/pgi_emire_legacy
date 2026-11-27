@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "PGI Placement Portal",
+    "slug": "pgi-placement-portal",
+    "owner": "dhakshanamoorthys-team",
+    "scheme": "pgijobportal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "jsEngine": "hermes",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FEFEFC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.plantgreeninertia.placementportal",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Plant Green Inertia Placement Portal requires camera access for AI-proctored technical assessments.",
+        "NSPhotoLibraryUsageDescription": "Allows uploading profile pictures and company branding logos."
+      }
+    },
+    "android": {
+      "package": "com.plantgreeninertia.placementportal",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#FEFEFC",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "NOTIFICATIONS"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Plant Green Inertia Placement Portal requires camera access for AI-proctored technical assessments."
+        }
+      ],
+      "expo-image"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1611d183-1de7-423e-8751-c04d167e843a"
+      }
+    }
+  }
+}

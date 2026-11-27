@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+mobile-app/node_modules/
+
+# Expo / Bundler output
+.expo/
+mobile-app/.expo/
+dist/
+mobile-app/dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+
+# Python / Backend
+__pycache__/
+backend/__pycache__/
+*.py[cod]
+*$py.class
+*.env.local
+
+# Build artifacts
+*.apk
+*.aab
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS files
+.DS_Store
+Thumbs.db
