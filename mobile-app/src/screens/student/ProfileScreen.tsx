@@ -91,12 +91,7 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
   // Photo Upload Handler
   const handlePickPhoto = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        showAlert('Permission Required', 'Please grant photo library access to upload your verified portrait.');
-        return;
-      }
-
+      // Uses the Android system photo picker directly without broad storage permissions
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,

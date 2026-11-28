@@ -238,12 +238,7 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
   // Upload Company Logo
   const handlePickLogo = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        showAlert('Permission Required', 'Please grant photo library access to upload company logo.');
-        return;
-      }
-
+      // Uses the Android system photo picker directly without broad storage permissions
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
