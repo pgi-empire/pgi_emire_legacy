@@ -53,7 +53,11 @@ export const CompanyApplicationsScreen: React.FC<{ navigation: any }> = ({ navig
 
   return (
     <View style={styles.screen}>
-      <Header title="Candidate Pipeline & Sourcing" />
+      <Header
+        title="Candidate Pipeline & Sourcing"
+        showBack
+        onBack={() => navigation.goBack()}
+      />
 
       <FlatList
         data={applications}

@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
@@ -117,6 +118,16 @@ export const LoginScreen: React.FC = () => {
         '3. Direct Recruitment: Students qualified for direct drives agree to honor interview commitments and institutional recruitment guidelines.\n' +
         '4. Code of Ethics: Mutual respect and professional conduct are strictly maintained during all corporate recruiter communications.',
       type: 'info',
+      buttons: [
+        { text: 'Close', style: 'cancel' },
+        {
+          text: 'View Full Terms Online',
+          style: 'default',
+          onPress: () => {
+            WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/terms.html').catch(() => {});
+          },
+        },
+      ],
     });
   };
 
@@ -130,6 +141,16 @@ export const LoginScreen: React.FC = () => {
         '3. ATS Resume Vault: Resumes uploaded are securely stored and protected from unauthorized public downloads.\n' +
         '4. Zero Commercial Resale: PGI never sells, leases, or trades student personal data to third-party ad networks.',
       type: 'info',
+      buttons: [
+        { text: 'Close', style: 'cancel' },
+        {
+          text: 'View Full Policy Online',
+          style: 'default',
+          onPress: () => {
+            WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/privacy-policy.html').catch(() => {});
+          },
+        },
+      ],
     });
   };
 

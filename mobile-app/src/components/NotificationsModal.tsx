@@ -54,7 +54,7 @@ const STUDENT_NOTIFICATIONS: AppNotification[] = [
     timestamp: '1d ago',
     type: 'drive',
     read: true,
-    actionRoute: 'Jobs',
+    actionRoute: 'Companies',
   },
   {
     id: 'st-notif-5',

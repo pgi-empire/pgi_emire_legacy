@@ -97,6 +97,7 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.6,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
@@ -991,6 +992,57 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
                   </Text>
                 </View>
               </View>
+
+              <TouchableOpacity
+                style={styles.settingItem}
+                activeOpacity={0.7}
+                onPress={() => {
+                  WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/privacy-policy.html').catch(() => {});
+                }}
+              >
+                <Ionicons name="shield-outline" size={20} color="#0284c7" />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={styles.settingItemTitle}>Privacy Policy</Text>
+                  <Text style={styles.settingItemDesc}>
+                    View the official candidate data protection policy.
+                  </Text>
+                </View>
+                <Ionicons name="open-outline" size={16} color="#64748b" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.settingItem}
+                activeOpacity={0.7}
+                onPress={() => {
+                  WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/terms.html').catch(() => {});
+                }}
+              >
+                <Ionicons name="document-text-outline" size={20} color="#475569" />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={styles.settingItemTitle}>Terms of Service</Text>
+                  <Text style={styles.settingItemDesc}>
+                    Read institutional recruitment and assessment terms.
+                  </Text>
+                </View>
+                <Ionicons name="open-outline" size={16} color="#64748b" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.settingItem}
+                activeOpacity={0.7}
+                onPress={() => {
+                  WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/account-deletion.html').catch(() => {});
+                }}
+              >
+                <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={styles.settingItemTitle}>Account Deletion Portal</Text>
+                  <Text style={styles.settingItemDesc}>
+                    Official data erasure portal under Google Play policies.
+                  </Text>
+                </View>
+                <Ionicons name="open-outline" size={16} color="#64748b" />
+              </TouchableOpacity>
 
               <TouchableOpacity
                 style={styles.settingsLogoutBtn}

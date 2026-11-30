@@ -10,6 +10,7 @@ import {
   Switch,
   ActivityIndicator,
   Dimensions,
+  Platform,
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -243,27 +244,65 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.6,
+        quality: 0.8,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets[0]) {
         const asset = result.assets[0];
         setUploadingLogo(true);
 
-        const formData = new FormData();
-        const filename = asset.uri.split('/').pop() || 'logo.png';
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : `image/png`;
+        const mime = asset.mimeType || 'image/png';
+        const ext = mime.includes('jpeg') || mime.includes('jpg') ? 'jpg' : 'png';
+        const cleanName = asset.fileName || `company_logo_${Date.now()}.${ext}`;
 
-        formData.append('file', {
-          uri: asset.uri,
-          name: filename,
-          type,
-        } as any);
+        let logoUploaded = false;
 
-        await api.upload('/api/company/logo', formData);
-        showAlert('Success', 'Company branding logo updated and synced for student listings!');
-        await loadData();
+        // Strategy 1: Try standard FormData upload
+        try {
+          const formData = new FormData();
+          formData.append('file', {
+            uri: Platform.OS === 'android' ? asset.uri : asset.uri.replace('file://', ''),
+            name: cleanName,
+            type: mime,
+          } as any);
+
+          const res = await api.upload<{ message: string; logo_url: string }>(
+            '/api/company/logo',
+            formData
+          );
+          if (res) {
+            logoUploaded = true;
+          }
+        } catch (formErr: any) {
+          console.warn('FormData logo upload failed, attempting Base64 fallback:', formErr);
+        }
+
+        // Strategy 2: Base64 JSON payload fallback
+        if (!logoUploaded && asset.base64) {
+          try {
+            const res = await api.post<{ message: string; logo_url: string }>(
+              '/api/company/logo',
+              {
+                image: `data:${mime};base64,${asset.base64}`,
+                filename: cleanName,
+              }
+            );
+            if (res) {
+              logoUploaded = true;
+            }
+          } catch (b64Err: any) {
+            console.warn('Base64 logo upload failed:', b64Err);
+            throw b64Err;
+          }
+        }
+
+        if (logoUploaded) {
+          showAlert('Success', 'Company branding logo updated and synced for student listings!');
+          await loadData();
+        } else {
+          throw new Error('Unable to process company logo upload. Please try a different image.');
+        }
       }
     } catch (err: any) {
       showAlert('Upload Error', err.message || 'Could not upload company logo.');

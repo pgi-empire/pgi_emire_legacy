@@ -196,6 +196,15 @@ export const HallOfFameScreen: React.FC<{ navigation: any }> = ({ navigation }) 
       {/* Top App Bar with PGI Logo, Title, and Trophy */}
       <View style={[styles.topBar, { paddingTop: Math.max(insets.top + 8, 16) }]}>
         <View style={styles.brandRow}>
+          {navigation?.canGoBack && navigation.canGoBack() ? (
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={{ marginRight: 10, padding: 4 }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="arrow-back" size={22} color="#003b1b" />
+            </TouchableOpacity>
+          ) : null}
           <ExpoImage
             source={require('../../../assets/pgi logo.png')}
             style={styles.headerLogo}

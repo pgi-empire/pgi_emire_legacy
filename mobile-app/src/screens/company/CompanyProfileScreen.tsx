@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
@@ -616,6 +617,41 @@ export const CompanyProfileScreen: React.FC<{ navigation: any }> = ({ navigation
               <View style={styles.supportBtnTextCol}>
                 <Text style={styles.supportBtnTitle}>Conduct Code</Text>
                 <Text style={styles.supportBtnSub}>Hiring Bylaws</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {/* Legal and Compliance Links */}
+          <View style={[styles.supportButtonsRow, { marginTop: 10 }]}>
+            <TouchableOpacity
+              style={styles.supportBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/privacy-policy.html').catch(() => {});
+              }}
+            >
+              <View style={styles.supportIconCircle}>
+                <Ionicons name="shield-outline" size={18} color="#0284c7" />
+              </View>
+              <View style={styles.supportBtnTextCol}>
+                <Text style={styles.supportBtnTitle}>Privacy Policy</Text>
+                <Text style={styles.supportBtnSub}>Data Protection</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.supportBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                WebBrowser.openBrowserAsync('https://pgi-empire.github.io/pgi_emire_legacy/terms.html').catch(() => {});
+              }}
+            >
+              <View style={styles.supportIconCircle}>
+                <Ionicons name="document-text-outline" size={18} color="#475569" />
+              </View>
+              <View style={styles.supportBtnTextCol}>
+                <Text style={styles.supportBtnTitle}>Terms of Service</Text>
+                <Text style={styles.supportBtnSub}>Recruiter Terms</Text>
               </View>
             </TouchableOpacity>
           </View>
