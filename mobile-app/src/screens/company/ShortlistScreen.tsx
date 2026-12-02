@@ -20,6 +20,7 @@ import { api } from '../../services/api';
 import { apiCache } from '../../services/apiCache';
 import { CandidateItem } from '../../types';
 import { CandidateAvatar } from '../../components/CandidateAvatar';
+import { openResumeUrl } from '../../utils/resumeViewer';
 import { DOMAIN_CONFIG, getDomainId, getDomainLabel } from './CompanyDashboardScreen';
 import { useCompanyDomains } from '../../context/CompanyDomainContext';
 import { ALL_DOMAINS } from '../../data/assessmentData';

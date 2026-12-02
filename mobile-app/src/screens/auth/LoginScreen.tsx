@@ -78,6 +78,25 @@ export const LoginScreen: React.FC = () => {
       await login({ email: email.trim(), password }, role);
     } catch (err: any) {
       const rawMsg = err.message || '';
+      const isNetworkError =
+        err.status === 0 ||
+        err.status === 408 ||
+        rawMsg.toLowerCase().includes('no internet') ||
+        rawMsg.toLowerCase().includes('network') ||
+        rawMsg.toLowerCase().includes('unknownhost') ||
+        rawMsg.toLowerCase().includes('timed out');
+
+      if (isNetworkError) {
+        const netMsg = 'No internet connection. Please turn on your mobile data or Wi-Fi and try again.';
+        setErrorMessage(netMsg);
+        showAlert({
+          title: 'No Internet Connection',
+          message: netMsg,
+          type: 'warning',
+        });
+        return;
+      }
+
       let displayError = 'Login failed. Please check your credentials and try again.';
       if (
         rawMsg.toLowerCase().includes('invalid') ||

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   UserProfile,
   UserRole,
@@ -13,6 +14,7 @@ import {
 } from '../services/api';
 import { notificationService } from '../services/notificationService';
 import { configService } from '../services/configService';
+import { apiCache } from '../services/apiCache';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -67,15 +69,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Start fresh from the login screen on app launch & prefetch config
+  // Restore saved session on app launch so user goes directly to dashboard
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        await clearStoredTokens();
-        setToken(null);
-        setUser(null);
-        setRole(null);
         configService.fetchConfig().catch(() => {});
+        const [savedToken, savedUserJson, savedRole] = await Promise.all([
+          getStoredToken(),
+          AsyncStorage.getItem('@pgi_auth_user'),
+          AsyncStorage.getItem('@pgi_auth_role'),
+        ]);
+
+        if (savedToken && savedUserJson && (savedRole === 'student' || savedRole === 'company')) {
+          const parsedUser: UserProfile = JSON.parse(savedUserJson);
+          setToken(savedToken);
+          setUser(parsedUser);
+          setRole(savedRole);
+
+          // Silently refresh profile in background
+          fetchProfileForRole(savedRole)
+            .then((fresh) => {
+              if (fresh) {
+                setUser(fresh);
+                AsyncStorage.setItem('@pgi_auth_user', JSON.stringify(fresh)).catch(() => {});
+              }
+            })
+            .catch(() => {});
+        }
       } catch (err) {
         console.warn('Bootstrap error:', err);
       } finally {
@@ -95,10 +115,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       profile: UserProfile;
     }>(endpoint, credentials, { skipAuth: true });
 
-    await setStoredToken(data.access_token);
-    if (data.refresh_token) {
-      await setStoredRefreshToken(data.refresh_token);
-    }
+    await Promise.all([
+      apiCache.invalidate(),
+      AsyncStorage.removeItem('@company_active_domains'),
+      setStoredToken(data.access_token),
+      data.refresh_token ? setStoredRefreshToken(data.refresh_token) : Promise.resolve(),
+      AsyncStorage.setItem('@pgi_auth_user', JSON.stringify(data.profile)),
+      AsyncStorage.setItem('@pgi_auth_role', data.role),
+    ]);
 
     setToken(data.access_token);
     setUser(data.profile);
@@ -113,7 +137,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    await clearStoredTokens();
+    await Promise.all([
+      clearStoredTokens(),
+      apiCache.invalidate(),
+      AsyncStorage.removeItem('@company_active_domains'),
+      AsyncStorage.removeItem('@pgi_auth_user'),
+      AsyncStorage.removeItem('@pgi_auth_role'),
+    ]);
     setToken(null);
     setUser(null);
     setRole(null);

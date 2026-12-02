@@ -18,6 +18,7 @@ import { Badge } from '../../components/Badge';
 import { Loader } from '../../components/Loader';
 import { showAlert } from '../../context/AlertContext';
 import { api } from '../../services/api';
+import { apiCache } from '../../services/apiCache';
 
 export const ManageOpeningsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -25,17 +26,28 @@ export const ManageOpeningsScreen: React.FC<{ navigation: any }> = ({ navigation
   const [hasOpenings, setHasOpenings] = useState(false);
   const [roles, setRoles] = useState<string[]>([]);
   const [newRoleInput, setNewRoleInput] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const fetchOpenings = async () => {
       try {
-        const res = await api.get<{ name: string; roles: string[]; has_openings: boolean }>(
-          '/api/company/openings'
+        const res = await apiCache.get<{ name?: string; roles: string[]; has_openings: boolean }>(
+          '/api/company/openings',
+          {
+            ttlMs: 3 * 60 * 1000,
+            onBackgroundUpdate: (fresh) => {
+              if (fresh) {
+                setHasOpenings(Boolean(fresh.has_openings));
+                setRoles(Array.isArray(fresh.roles) ? fresh.roles : []);
+              }
+            },
+          }
         );
-        setHasOpenings(Boolean(res.has_openings));
-        setRoles(res.roles || []);
+        if (res) {
+          setHasOpenings(Boolean(res.has_openings));
+          setRoles(Array.isArray(res.roles) ? res.roles : []);
+        }
       } catch (err: any) {
         console.warn('Openings fetch error:', err);
       } finally {
@@ -60,10 +72,22 @@ export const ManageOpeningsScreen: React.FC<{ navigation: any }> = ({ navigation
   };
 
   const handleSaveOpenings = async () => {
+    const pendingRole = newRoleInput.trim();
+    const rolesToSave =
+      pendingRole && !roles.includes(pendingRole) ? [...roles, pendingRole] : roles;
+    if (pendingRole) {
+      setRoles(rolesToSave);
+      setNewRoleInput('');
+    }
+
     setSaving(true);
     try {
       await api.put('/api/company/openings', {
-        roles,
+        roles: rolesToSave,
+        has_openings: hasOpenings,
+      });
+      await apiCache.set('/api/company/openings', {
+        roles: rolesToSave,
         has_openings: hasOpenings,
       });
       showAlert('Openings Updated', 'Your company hiring status and active roles have been saved.');
@@ -83,31 +107,6 @@ export const ManageOpeningsScreen: React.FC<{ navigation: any }> = ({ navigation
       <Header title="Manage Openings" showBack onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        {/* Toggle Status Card */}
-        <Card style={styles.toggleCard} variant="elevated">
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleInfo}>
-              <View style={styles.badgeRow}>
-                <Badge
-                  label={hasOpenings ? 'Currently Hiring' : 'Openings Closed'}
-                  variant={hasOpenings ? 'success' : 'neutral'}
-                  size="sm"
-                />
-              </View>
-              <Text style={styles.toggleHeading}>Active Campus Hiring Status</Text>
-              <Text style={styles.toggleDesc}>
-                When active, your company card on the student portal displays a green hiring badge.
-              </Text>
-            </View>
-            <Switch
-              value={hasOpenings}
-              onValueChange={setHasOpenings}
-              trackColor={{ false: '#d1d5db', true: colors.primaryBorder }}
-              thumbColor={hasOpenings ? colors.primary : '#9ca3af'}
-            />
-          </View>
-        </Card>
-
         {/* Roles List Card */}
         <Card style={styles.rolesCard} variant="elevated">
           <Text style={styles.sectionHeading}>Open Job Profiles & Roles</Text>

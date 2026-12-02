@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { NativeModules } from 'react-native';
 import { api, ApiError } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { showAlert } from '../context/AlertContext';
@@ -107,11 +108,15 @@ export const usePayment = (): UsePaymentResult => {
 
       try {
         // 2. Validate native Razorpay availability (EAS build vs Expo Go)
-        if (!RazorpayCheckout || typeof RazorpayCheckout.open !== 'function') {
+        if (
+          !RazorpayCheckout ||
+          typeof RazorpayCheckout.open !== 'function' ||
+          !NativeModules.RNRazorpayCheckout
+        ) {
           showAlert({
             title: 'Native Payments Unavailable',
             message:
-              'Razorpay native module is not linked in standard Expo Go. Please run this build as an EAS development build or standalone build (APK/AAB).',
+              'Razorpay native module is not linked in Expo Go. Please run this on a standalone APK/AAB or EAS development build.',
             type: 'info',
           });
           return false;
@@ -190,9 +195,14 @@ export const usePayment = (): UsePaymentResult => {
 
           // Payment failure (declined, insufficient balance, etc.)
           console.warn('[usePayment] Razorpay transaction failed:', razorpayError);
+          const errDetail =
+            razorpayError?.error?.description ||
+            razorpayError?.description ||
+            razorpayError?.message ||
+            'Your payment was not completed. Please try again.';
           showAlert({
             title: 'Payment Incomplete',
-            message: razorpayError?.description || 'Your payment was not completed. Please try again.',
+            message: errDetail,
             type: 'info',
           });
           callbacks?.onError?.(razorpayError);

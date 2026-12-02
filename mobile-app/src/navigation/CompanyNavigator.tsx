@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +18,7 @@ import { ChatScreen } from '../screens/shared/ChatScreen';
 import { ReportScreen } from '../screens/student/ReportScreen';
 import { HallOfFameScreen } from '../screens/shared/HallOfFameScreen';
 import { CompanyDomainProvider, useCompanyDomains } from '../context/CompanyDomainContext';
+import { useAuth } from '../context/AuthContext';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -70,21 +72,35 @@ const CompanyTabs: React.FC = () => {
 };
 
 const CompanyStack: React.FC = () => {
+  const { user } = useAuth();
   const { activeDomains, isLoading, hasLoaded } = useCompanyDomains();
+  const [hasSeenDomainSelect, setHasSeenDomainSelect] = useState<boolean | null>(null);
 
-  if (isLoading && !hasLoaded) {
+  const storageKey = `@pgi_company_domain_onboarded_${user?.id || 'default'}`;
+
+  useEffect(() => {
+    AsyncStorage.getItem(storageKey)
+      .then((val) => {
+        const seen = val === 'true';
+        setHasSeenDomainSelect(seen);
+        if (!seen) {
+          AsyncStorage.setItem(storageKey, 'true').catch(() => {});
+        }
+      })
+      .catch(() => setHasSeenDomainSelect(true));
+  }, [storageKey]);
+
+  if ((isLoading && !hasLoaded) || hasSeenDomainSelect === null) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc' }}>
         <ActivityIndicator size="large" color="#006c49" />
-        <Text style={{ marginTop: 12, fontSize: 13, color: '#64748b' }}>
-          Loading recruiter workspace...
-        </Text>
       </View>
     );
   }
 
-  // After company login with no active domains, show "Select your hiring domains" screen
-  const initialRouteName = activeDomains.length === 0 ? 'CompanyDomainSelect' : 'CompanyMain';
+  // Only show "Select your hiring domains" on first-time company login when no domains are active
+  const initialRouteName =
+    !hasSeenDomainSelect && activeDomains.length === 0 ? 'CompanyDomainSelect' : 'CompanyMain';
 
   return (
     <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>

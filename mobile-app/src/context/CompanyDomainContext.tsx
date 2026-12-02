@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { companyDomainService, NormalizedCompanyDomains } from '../services/companyDomainService';
 import { configService } from '../services/configService';
+import { apiCache } from '../services/apiCache';
 import { useAuth } from './AuthContext';
 
 interface CompanyDomainContextType {
@@ -24,13 +26,19 @@ const CompanyDomainContext = createContext<CompanyDomainContextType | undefined>
 
 export const CompanyDomainProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, role } = useAuth();
-  const [activeDomains, setActiveDomains] = useState<string[]>([]);
+  const [activeDomains, setActiveDomains] = useState<string[]>(() => {
+    const initial = (user as any)?.active_domains;
+    return Array.isArray(initial) ? initial : [];
+  });
   const [maxDomains, setMaxDomains] = useState<number>(configService.getCompanyMaxDomains());
-  const [freeDomainsLimit, setFreeDomainsLimit] = useState<number>(0);
+  const [freeDomainsLimit, setFreeDomainsLimit] = useState<number>(2);
   const [price, setPrice] = useState<number>(configService.getPrices().company_domain_price || 1);
   const [razorpayKey, setRazorpayKey] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [hasLoaded, setHasLoaded] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [hasLoaded, setHasLoaded] = useState<boolean>(() => {
+    const initial = (user as any)?.active_domains;
+    return Array.isArray(initial) && initial.length > 0;
+  });
   const [error, setError] = useState<string | null>(null);
 
   const loadDomains = useCallback(async (): Promise<NormalizedCompanyDomains | null> => {
@@ -39,12 +47,21 @@ export const CompanyDomainProvider: React.FC<{ children: React.ReactNode }> = ({
       return null;
     }
 
+    // Prefetch candidate & dashboard data in parallel so company pages load instantly
+    apiCache.prefetch([
+      '/api/company/candidates',
+      '/api/company/shortlist',
+      '/api/company/test-stats',
+      '/api/company/openings',
+      '/api/chat/conversations',
+    ]);
+
     try {
       setError(null);
       const data = await companyDomainService.getCompanyDomains();
       setActiveDomains(data.activeDomains);
       setMaxDomains(Math.max(data.maxDomains || 0, configService.getCompanyMaxDomains()));
-      setFreeDomainsLimit(0); // Strictly no free domains for companies
+      setFreeDomainsLimit(Math.max(data.freeDomainsLimit || 0, 2));
       setPrice(data.price || configService.getPrices().company_domain_price || 1);
       setRazorpayKey(data.razorpayKey);
       setHasLoaded(true);
@@ -60,8 +77,21 @@ export const CompanyDomainProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [role]);
 
   useEffect(() => {
+    if (role === 'company') {
+      AsyncStorage.getItem('@company_active_domains')
+        .then((raw) => {
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setActiveDomains((prev) => (prev.length === 0 ? parsed : prev));
+              setHasLoaded(true);
+            }
+          }
+        })
+        .catch(() => {});
+    }
     loadDomains();
-  }, [loadDomains, user?.id]);
+  }, [loadDomains, user?.id, role]);
 
   const refreshDomains = async () => {
     return await loadDomains();
@@ -93,8 +123,8 @@ export const CompanyDomainProvider: React.FC<{ children: React.ReactNode }> = ({
         isDomainActive,
         canAddMore,
         remainingSlots,
-        isNextDomainFree: false,
-        freeSlotsRemaining: 0,
+        isNextDomainFree: activeDomains.length < freeDomainsLimit,
+        freeSlotsRemaining: Math.max(0, freeDomainsLimit - activeDomains.length),
       }}
     >
       {children}

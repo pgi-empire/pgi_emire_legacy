@@ -220,7 +220,9 @@ export const HallOfFameScreen: React.FC<{ navigation: any }> = ({ navigation }) 
                 style={{ marginLeft: 5 }}
               />
             </View>
-            <Text style={styles.headerSubtitle}>Verified Placement Records & Merit Roster</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1} adjustsFontSizeToFit>
+              Verified Placement Records & Merit Roster
+            </Text>
           </View>
         </View>
 
@@ -397,13 +399,13 @@ export const HallOfFameScreen: React.FC<{ navigation: any }> = ({ navigation }) 
 
             {/* Confirmed Placed Achievers Header */}
             <View style={styles.leaderboardSectionHeader}>
-              <View>
+              <View style={{ flex: 1, marginRight: 10 }}>
                 <Text style={styles.leaderboardTitle}>Confirmed Placed Achievers</Text>
                 <Text style={styles.leaderboardSubtitle}>
                   Candidates who accepted official corporate placement offers ({filteredLeaderboard.length})
                 </Text>
               </View>
-              <View style={styles.liveFeedBadge}>
+              <View style={[styles.liveFeedBadge, { flexShrink: 0 }]}>
                 <View style={styles.liveFeedDot} />
                 <Text style={styles.liveFeedBadgeText}>Verified Placed</Text>
               </View>

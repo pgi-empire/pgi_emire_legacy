@@ -22,6 +22,7 @@ import { showAlert } from '../../context/AlertContext';
 import { api } from '../../services/api';
 import { UserProfile } from '../../types';
 import { calculateProfileStrength } from '../../utils/profileStrength';
+import { compressImageTo40KB } from '../../utils/imageCompressor';
 import { NotificationsModal } from '../../components/NotificationsModal';
 import { configService } from '../../services/configService';
 import { CandidateAvatar } from '../../components/CandidateAvatar';
@@ -104,9 +105,9 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         const asset = result.assets[0];
         setUploadingPhoto(true);
 
-        const mime = asset.mimeType || 'image/jpeg';
-        const ext = mime.includes('png') ? 'png' : 'jpg';
-        const cleanName = asset.fileName || `portrait_${Date.now()}.${ext}`;
+        const compressed = await compressImageTo40KB(asset.uri, asset.base64);
+        const mime = compressed.mimeType;
+        const cleanName = `portrait_${Date.now()}.jpg`;
 
         let photoUrl: string | null = null;
 
@@ -114,7 +115,7 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         try {
           const formData = new FormData();
           formData.append('file', {
-            uri: Platform.OS === 'android' ? asset.uri : asset.uri.replace('file://', ''),
+            uri: Platform.OS === 'android' ? compressed.uri : compressed.uri.replace('file://', ''),
             name: cleanName,
             type: mime,
           } as any);
@@ -131,12 +132,12 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         }
 
         // Strategy 2: Base64 JSON payload fallback
-        if (!photoUrl && asset.base64) {
+        if (!photoUrl && compressed.base64) {
           try {
             const res = await api.post<{ message: string; photo_url: string }>(
               '/api/student/upload-photo',
               {
-                image: `data:${mime};base64,${asset.base64}`,
+                image: `data:${mime};base64,${compressed.base64}`,
                 filename: cleanName,
               }
             );

@@ -22,7 +22,8 @@ import { api } from '../../services/api';
 import { apiCache } from '../../services/apiCache';
 import { CandidateItem } from '../../types';
 import { NotificationsModal } from '../../components/NotificationsModal';
-import { CandidateAvatar } from '../../components/CandidateAvatar';
+import { CandidateAvatar, cleanPhotoUrl } from '../../components/CandidateAvatar';
+import { openResumeUrl } from '../../utils/resumeViewer';
 import { useCompanyDomains } from '../../context/CompanyDomainContext';
 import { ALL_DOMAINS } from '../../data/assessmentData';
 import { configService } from '../../services/configService';
@@ -116,7 +117,7 @@ export const CandidatesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
   // Core Data
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
   const [shortlistIds, setShortlistIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [isForbidden, setIsForbidden] = useState(false);
@@ -195,8 +196,22 @@ export const CandidatesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
           return { shortlist: [], student_ids: [] };
         }),
       ]);
-      setCandidates(candRes.candidates || []);
+      const loadedCandidates = candRes.candidates || [];
+      setCandidates(loadedCandidates);
+      const photoUrls = loadedCandidates
+        .slice(0, 15)
+        .map((c) => cleanPhotoUrl(c.photo_url))
+        .filter((u): u is string => Boolean(u));
+      if (photoUrls.length > 0) {
+        ExpoImage.prefetch(photoUrls).catch(() => {});
+      }
       if (candRes && 'total' in candRes && candRes.total !== undefined) setServerTotal(candRes.total);
+      if (!force && loadedCandidates.length === 0 && !candRes?.total) {
+        apiCache.refreshInBackground('/api/company/candidates', (fresh: any) => {
+          if (fresh?.candidates) setCandidates(fresh.candidates);
+          if (fresh && 'total' in fresh && fresh.total !== undefined) setServerTotal(fresh.total);
+        });
+      }
       const starred = shortRes.student_ids || (shortRes.shortlist || []).map((s) => s.student_id);
       setShortlistIds(starred);
       if (__DEV__) {
@@ -251,13 +266,9 @@ export const CandidatesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
   const handleResumePress = async (candidate: CandidateItem) => {
     if (candidate.resume_url) {
       try {
-        await WebBrowser.openBrowserAsync(candidate.resume_url);
+        await openResumeUrl(candidate.resume_url);
       } catch {
-        try {
-          await Linking.openURL(candidate.resume_url);
-        } catch {
-          showAlert('Error', 'Could not open resume document link.');
-        }
+        showAlert('Error', 'Could not open resume document link.');
       }
     } else {
       showAlert({
@@ -283,10 +294,10 @@ export const CandidatesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
 
   // Unlock Contact Details
   const handleUnlockContact = async (candidate: CandidateItem) => {
-    if (candidate.contact_unlocked && candidate.mobile_number) {
+    if (candidate.contact_unlocked && candidate.mobile_number && candidate.email) {
       showAlert({
         title: 'Verified Contact Details',
-        message: `Candidate: ${candidate.full_name}\nMobile: ${candidate.mobile_number}\nEmail: ${candidate.email || 'N/A'}\nCollege: ${candidate.college}`,
+        message: `Candidate: ${candidate.full_name}\nMobile: ${candidate.mobile_number}\nEmail: ${candidate.email}\nCollege: ${candidate.college}`,
         type: 'info',
       });
       return;

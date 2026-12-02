@@ -16,7 +16,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useCompanyDomains } from '../../context/CompanyDomainContext';
 import { showAlert } from '../../context/AlertContext';
 import { TECH_DOMAINS, NONTECH_DOMAINS } from '../../data/assessmentData';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { companyDomainService } from '../../services/companyDomainService';
+import { api } from '../../services/api';
 import { configService } from '../../services/configService';
 import { AssessmentDomain } from '../../types';
 import { usePayment } from '../../hooks/usePayment';
@@ -28,6 +30,32 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const { isProcessing: isPaymentProcessing, startPayment } = usePayment();
+
+  const configDomains = configService.getDomains();
+  const knownIds = new Set([...TECH_DOMAINS, ...NONTECH_DOMAINS].map((d) => d.id));
+  const extraTech: AssessmentDomain[] = configDomains
+    .filter((d) => !knownIds.has(d.key) && d.track === 'technical')
+    .map((d) => ({
+      id: d.key,
+      name: d.name,
+      type: 'code',
+      icon: d.icon || d.name.slice(0, 2).toUpperCase(),
+      desc: d.desc || `${d.name} technical assessment track.`,
+      areas: d.areas || [],
+    }));
+  const extraNonTech: AssessmentDomain[] = configDomains
+    .filter((d) => !knownIds.has(d.key) && d.track !== 'technical')
+    .map((d) => ({
+      id: d.key,
+      name: d.name,
+      type: 'scenario',
+      icon: d.icon || d.name.slice(0, 2).toUpperCase(),
+      desc: d.desc || `${d.name} assessment track.`,
+      areas: d.areas || [],
+    }));
+
+  const techDomains = [...TECH_DOMAINS, ...extraTech];
+  const nonTechDomains = [...NONTECH_DOMAINS, ...extraNonTech];
   const {
     activeDomains,
     maxDomains,
@@ -36,6 +64,8 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
     isDomainActive,
     canAddMore,
     remainingSlots,
+    isNextDomainFree,
+    freeSlotsRemaining,
     isLoading: domainsLoading,
   } = useCompanyDomains();
 
@@ -53,15 +83,6 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
 
   // Handle Domain Subscription (Paid via Razorpay, Max 2)
   const handleActivateDomain = async (domain: AssessmentDomain) => {
-    if (!configService.isDomainOpenForHiring(domain.id)) {
-      showAlert({
-        title: 'Hiring Closed',
-        message: `Hiring is currently closed for ${domain.name}.\n\nIn the Technical Track, Solar Engineering is currently accepting candidate assessments and hiring.`,
-        type: 'info',
-      });
-      return;
-    }
-
     if (isDomainActive(domain.id)) {
       showAlert({
         title: 'Domain Already Active',
@@ -80,6 +101,46 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
       return;
     }
 
+    if (isNextDomainFree) {
+      showAlert({
+        title: `Activate ${domain.name} (Free)?`,
+        message: `You have ${freeSlotsRemaining} free domain slot${freeSlotsRemaining === 1 ? '' : 's'} remaining. Activate ${domain.name} now at no cost?`,
+        type: 'confirm',
+        buttons: [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Activate Free',
+            onPress: async () => {
+              setProcessingDomainId(domain.id);
+              try {
+                try {
+                  await api.post('/api/company/domains/activate-free', { domain: domain.id });
+                } catch (postErr: any) {
+                  if (postErr?.status === 404 || postErr?.status === 405) {
+                    const updated = Array.from(new Set([...activeDomains, domain.id]));
+                    await AsyncStorage.setItem('@company_active_domains', JSON.stringify(updated));
+                  } else {
+                    throw postErr;
+                  }
+                }
+                await refreshDomains();
+                showAlert({
+                  title: 'Domain Activated',
+                  message: `${domain.name} is now active for your company account.`,
+                  type: 'success',
+                });
+              } catch (err: any) {
+                showAlert('Activation Error', err.message || 'Could not activate free domain.');
+              } finally {
+                setProcessingDomainId(null);
+              }
+            },
+          },
+        ],
+      });
+      return;
+    }
+
     showAlert({
       title: `Subscribe to ${domain.name}?`,
       message: `Activating ${domain.name} requires a subscription fee of ₹${price}.\n\nDo you want to proceed to payment?`,
@@ -88,8 +149,10 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
         { text: 'Cancel', style: 'cancel' },
         {
           text: `Pay ₹${price}`,
-          onPress: async () => {
-            await startPaidActivation(domain);
+          onPress: () => {
+            setTimeout(() => {
+              startPaidActivation(domain);
+            }, 220);
           },
         },
       ],
@@ -176,7 +239,7 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
   const renderDomainCard = (domain: AssessmentDomain, trackCategory: 'tech' | 'nontech') => {
     const active = isDomainActive(domain.id);
     const isProcessing = processingDomainId === domain.id || isPaymentProcessing;
-    const isOpen = configService.isDomainOpenForHiring(domain.id);
+    const isOpen = true;
 
     return (
       <View
@@ -264,8 +327,15 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
                 <>
-                  <Ionicons name="card-outline" size={16} color="#ffffff" style={{ marginRight: 6 }} />
-                  <Text style={styles.activateBtnText}>Subscribe (₹{price})</Text>
+                  <Ionicons
+                    name={isNextDomainFree ? 'checkmark-circle-outline' : 'card-outline'}
+                    size={16}
+                    color="#ffffff"
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={styles.activateBtnText}>
+                    {isNextDomainFree ? 'Activate Free' : `Subscribe (₹${price})`}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
@@ -391,14 +461,14 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
                 <Ionicons name="code-slash" size={18} color="#006c49" style={{ marginRight: 8 }} />
                 <Text style={styles.groupHeaderTitle}>Technical Track Domains</Text>
                 <View style={styles.groupCountPill}>
-                  <Text style={styles.groupCountText}>{TECH_DOMAINS.length}</Text>
+                  <Text style={styles.groupCountText}>{techDomains.length}</Text>
                 </View>
               </View>
               <Text style={styles.groupSubtitle}>
                 Engineering, data science, mobile, cloud, and solar assessment tracks
               </Text>
 
-              {TECH_DOMAINS.map((domain) => renderDomainCard(domain, 'tech'))}
+              {techDomains.map((domain) => renderDomainCard(domain, 'tech'))}
             </View>
 
             {/* Group 2: Non-Technical Track Domains */}
@@ -408,7 +478,7 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
                 <Text style={styles.groupHeaderTitle}>Non-Technical Track Domains</Text>
                 <View style={[styles.groupCountPill, { backgroundColor: '#e0f2fe' }]}>
                   <Text style={[styles.groupCountText, { color: '#0369a1' }]}>
-                    {NONTECH_DOMAINS.length}
+                    {nonTechDomains.length}
                   </Text>
                 </View>
               </View>
@@ -416,7 +486,7 @@ export const CompanyDomainSelectScreen: React.FC<{ navigation: any; route: any }
                 Management, business development, HR, marketing, quality, finance, and video editing tracks
               </Text>
 
-              {NONTECH_DOMAINS.map((domain) => renderDomainCard(domain, 'nontech'))}
+              {nonTechDomains.map((domain) => renderDomainCard(domain, 'nontech'))}
             </View>
 
             {/* Request a New Domain Form Section */}

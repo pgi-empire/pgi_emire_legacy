@@ -111,7 +111,7 @@ export const CandidateAvatar: React.FC<CandidateAvatarProps> = ({
           ]}
           contentFit="cover"
           cachePolicy="memory-disk"
-          transition={150}
+          transition={0}
           onError={() => setLoadFailed(true)}
         />
       ) : null}

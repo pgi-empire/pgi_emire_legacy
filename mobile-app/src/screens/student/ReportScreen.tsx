@@ -24,6 +24,7 @@ import { showAlert } from '../../context/AlertContext';
 import { api } from '../../services/api';
 import { apiCache } from '../../services/apiCache';
 import { cleanPhotoUrl, getInitials } from '../../components/CandidateAvatar';
+import { openResumeUrl } from '../../utils/resumeViewer';
 
 const DEFAULT_LMS_LINK = 'https://plantgreeninertia.com/lms';
 
@@ -145,13 +146,9 @@ export const ReportScreen: React.FC<{ navigation: any; route?: any }> = ({ navig
   const handleOpenResume = async () => {
     if (resumeUrl) {
       try {
-        await WebBrowser.openBrowserAsync(resumeUrl);
+        await openResumeUrl(resumeUrl);
       } catch {
-        try {
-          await Linking.openURL(resumeUrl);
-        } catch {
-          showAlert('Error', 'Could not open resume document link.');
-        }
+        showAlert('Error', 'Could not open resume document link.');
       }
     } else {
       showAlert({
@@ -177,10 +174,10 @@ export const ReportScreen: React.FC<{ navigation: any; route?: any }> = ({ navig
 
   // Handler: Unlock / View Contact
   const handleContactPress = async () => {
-    if (contactInfo?.mobile_number) {
+    if (contactInfo?.mobile_number && contactInfo?.email) {
       showAlert({
         title: 'Verified Contact Details',
-        message: `Candidate: ${candidateName}\nMobile: ${contactInfo.mobile_number}\nEmail: ${contactInfo.email || 'N/A'}\nCollege: ${candidateCollege}`,
+        message: `Candidate: ${candidateName}\nMobile: ${contactInfo.mobile_number}\nEmail: ${contactInfo.email}\nCollege: ${candidateCollege}`,
         type: 'info',
       });
       return;

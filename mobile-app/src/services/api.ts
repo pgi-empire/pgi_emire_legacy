@@ -197,12 +197,22 @@ export async function request<T = any>(endpoint: string, options: RequestOptions
     clearTimeout(timeoutId);
     console.warn(`[API] Error on ${options.method || 'GET'} ${url}:`, err.message || err);
     if (err.name === 'AbortError') {
-      throw new ApiError('Request timed out. Please check your connection.', 408);
+      throw new ApiError('Request timed out. Please check your internet connection.', 408);
     }
     if (err instanceof ApiError) {
       throw err;
     }
-    throw new ApiError(err.message || 'Network error occurred.', 0);
+    const msg = String(err.message || '');
+    if (
+      msg.includes('UnknownHostException') ||
+      msg.includes('Network request failed') ||
+      msg.includes('Failed to fetch') ||
+      msg.includes('Unable to resolve host') ||
+      msg.includes('NetworkError')
+    ) {
+      throw new ApiError('No internet connection. Please turn on your mobile data or Wi-Fi and try again.', 0);
+    }
+    throw new ApiError(msg || 'Network error occurred.', 0);
   }
 }
 

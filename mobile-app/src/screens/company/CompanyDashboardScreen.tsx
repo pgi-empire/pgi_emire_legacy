@@ -22,6 +22,7 @@ import { NotificationsModal } from '../../components/NotificationsModal';
 import { api } from '../../services/api';
 import { apiCache } from '../../services/apiCache';
 import { CandidateAvatar } from '../../components/CandidateAvatar';
+import { compressImageTo40KB } from '../../utils/imageCompressor';
 import { TestStats, CandidateItem, HallOfFameStudent } from '../../types';
 import { useCompanyDomains } from '../../context/CompanyDomainContext';
 import { ALL_DOMAINS } from '../../data/assessmentData';
@@ -41,6 +42,10 @@ export const DOMAIN_CONFIG: { id: string; label: string; barColor: string }[] = 
   { id: 'cloud', label: 'Cloud Computing', barColor: '#0ea5e9' },
   { id: 'mobile', label: 'Mobile App Dev', barColor: '#a855f7' },
   { id: 'solar', label: 'Solar Engineering', barColor: '#eab308' },
+  { id: 'robotics', label: 'Robotics & Automation', barColor: '#8b5cf6' },
+  { id: 'cctv', label: 'CCTV & Surveillance', barColor: '#64748b' },
+  { id: 'drone', label: 'Drone Technology', barColor: '#0284c7' },
+  { id: 'chemical', label: 'Chemical Engineering', barColor: '#ea580c' },
   { id: 'video', label: 'Video Editing', barColor: '#34d399' },
   { id: 'quality_inspection', label: 'Quality Inspection', barColor: '#94a3b8' },
 ];
@@ -200,6 +205,14 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
       if (candRes?.candidates) setCandidates(candRes.candidates);
       if (candRes && 'total' in candRes && candRes.total !== undefined) setServerTotal(candRes.total);
       if (candRes && 'domain_counts' in candRes && candRes.domain_counts) setServerDomainCounts(candRes.domain_counts);
+      // If cached response was empty/0, force a fresh fetch in background
+      if (!force && (!candRes?.candidates || candRes.candidates.length === 0) && !candRes?.total) {
+        apiCache.refreshInBackground('/api/company/candidates', (fresh: any) => {
+          if (fresh?.candidates) setCandidates(fresh.candidates);
+          if (fresh && 'total' in fresh && fresh.total !== undefined) setServerTotal(fresh.total);
+          if (fresh && 'domain_counts' in fresh && fresh.domain_counts) setServerDomainCounts(fresh.domain_counts);
+        });
+      }
       if (shortRes) {
         const starred = shortRes.student_ids || (shortRes.shortlist || []).map((s) => s.student_id);
         setShortlistIds(starred);
@@ -252,9 +265,9 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
         const asset = result.assets[0];
         setUploadingLogo(true);
 
-        const mime = asset.mimeType || 'image/png';
-        const ext = mime.includes('jpeg') || mime.includes('jpg') ? 'jpg' : 'png';
-        const cleanName = asset.fileName || `company_logo_${Date.now()}.${ext}`;
+        const compressed = await compressImageTo40KB(asset.uri, asset.base64);
+        const mime = compressed.mimeType;
+        const cleanName = `company_logo_${Date.now()}.jpg`;
 
         let logoUploaded = false;
 
@@ -262,7 +275,7 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
         try {
           const formData = new FormData();
           formData.append('file', {
-            uri: Platform.OS === 'android' ? asset.uri : asset.uri.replace('file://', ''),
+            uri: Platform.OS === 'android' ? compressed.uri : compressed.uri.replace('file://', ''),
             name: cleanName,
             type: mime,
           } as any);
@@ -279,12 +292,12 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
         }
 
         // Strategy 2: Base64 JSON payload fallback
-        if (!logoUploaded && asset.base64) {
+        if (!logoUploaded && compressed.base64) {
           try {
             const res = await api.post<{ message: string; logo_url: string }>(
               '/api/company/logo',
               {
-                image: `data:${mime};base64,${asset.base64}`,
+                image: `data:${mime};base64,${compressed.base64}`,
                 filename: cleanName,
               }
             );
@@ -542,6 +555,14 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
           <TouchableOpacity
             style={styles.headerIconBtn}
             activeOpacity={0.7}
+            onPress={() => navigation.navigate('Chat')}
+          >
+            <Ionicons name="chatbubble-ellipses-outline" size={21} color="#131b2e" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.headerIconBtn}
+            activeOpacity={0.7}
             onPress={() => setShowNotificationsModal(true)}
           >
             <Ionicons name="notifications-outline" size={22} color="#131b2e" />
@@ -592,7 +613,7 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
           <View style={styles.metricCard}>
             <Text style={styles.metricLabel}>Eligible Candidates</Text>
             <Text style={styles.metricValue}>{serverTotal ?? candidates.length}</Text>
-            <Text style={styles.metricSub}>Cleared 2-round test</Text>
+            <Text style={styles.metricSub}>Cleared assessment</Text>
           </View>
 
           <View style={styles.metricCard}>
@@ -720,7 +741,10 @@ export const CompanyDashboardScreen: React.FC<{ navigation: any }> = ({ navigati
           <Text style={styles.sectionTitle}>Candidates by Domain</Text>
 
           <View style={styles.domainList}>
-            {DOMAIN_CONFIG.map((dom) => {
+            {(activeDomains.length > 0
+              ? DOMAIN_CONFIG.filter((dom) => activeDomains.includes(dom.id))
+              : DOMAIN_CONFIG
+            ).map((dom) => {
               const count = domainCounts[dom.id] || 0;
               const fillPct = count > 0 ? Math.max(3, Math.round((count / maxDomainCount) * 100)) : 0;
               const isSelected = selectedDomain === dom.id;

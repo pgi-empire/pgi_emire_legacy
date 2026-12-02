@@ -24,6 +24,7 @@ import { DOMAIN_CONFIG, getDomainLabel } from './CompanyDashboardScreen';
 import { useCompanyDomains } from '../../context/CompanyDomainContext';
 import { ALL_DOMAINS } from '../../data/assessmentData';
 import { NotificationsModal } from '../../components/NotificationsModal';
+import { compressImageTo40KB } from '../../utils/imageCompressor';
 
 export const CompanyProfileScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -102,9 +103,9 @@ export const CompanyProfileScreen: React.FC<{ navigation: any }> = ({ navigation
         const asset = result.assets[0];
         setUploadingLogo(true);
 
-        const mime = asset.mimeType || 'image/png';
-        const ext = mime.includes('jpeg') || mime.includes('jpg') ? 'jpg' : 'png';
-        const cleanName = asset.fileName || `company_logo_${Date.now()}.${ext}`;
+        const compressed = await compressImageTo40KB(asset.uri, asset.base64);
+        const mime = compressed.mimeType;
+        const cleanName = `company_logo_${Date.now()}.jpg`;
 
         let logoUploaded = false;
 
@@ -112,7 +113,7 @@ export const CompanyProfileScreen: React.FC<{ navigation: any }> = ({ navigation
         try {
           const formData = new FormData();
           formData.append('file', {
-            uri: Platform.OS === 'android' ? asset.uri : asset.uri.replace('file://', ''),
+            uri: Platform.OS === 'android' ? compressed.uri : compressed.uri.replace('file://', ''),
             name: cleanName,
             type: mime,
           } as any);
@@ -129,12 +130,12 @@ export const CompanyProfileScreen: React.FC<{ navigation: any }> = ({ navigation
         }
 
         // Strategy 2: Base64 JSON payload fallback
-        if (!logoUploaded && asset.base64) {
+        if (!logoUploaded && compressed.base64) {
           try {
             const res = await api.post<{ message: string; logo_url: string }>(
               '/api/company/logo',
               {
-                image: `data:${mime};base64,${asset.base64}`,
+                image: `data:${mime};base64,${compressed.base64}`,
                 filename: cleanName,
               }
             );
@@ -399,21 +400,9 @@ export const CompanyProfileScreen: React.FC<{ navigation: any }> = ({ navigation
           </TouchableOpacity>
         </View>
 
-        {/* 3. Metrics 3-Column Bar (POOL / PICKS / TRACKS) */}
+        {/* 3. Metrics Bar (PICKS / TRACKS) */}
         <View style={styles.metricsBar}>
-          {/* Column 1: POOL */}
-          <View style={styles.metricCol}>
-            <View style={styles.metricHeaderRow}>
-              <Text style={styles.metricTag}>POOL</Text>
-              <Ionicons name="people-outline" size={13} color="#006c49" />
-            </View>
-            <Text style={styles.metricValue}>{candidatesCount || 478}</Text>
-            <Text style={styles.metricSub}>Eligible Pool</Text>
-          </View>
-
-          <View style={styles.metricDivider} />
-
-          {/* Column 2: PICKS */}
+          {/* Column 1: PICKS */}
           <View style={styles.metricCol}>
             <View style={styles.metricHeaderRow}>
               <Text style={styles.metricTag}>PICKS</Text>

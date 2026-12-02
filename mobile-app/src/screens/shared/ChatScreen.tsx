@@ -20,6 +20,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { useAuth } from '../../context/AuthContext';
 import { showAlert } from '../../context/AlertContext';
 import { api } from '../../services/api';
+import { apiCache } from '../../services/apiCache';
 import { ChatMessage, Conversation, CandidateItem } from '../../types';
 
 export const ChatScreen: React.FC<{ navigation: any; route?: any }> = ({ navigation, route }) => {
@@ -40,7 +41,7 @@ export const ChatScreen: React.FC<{ navigation: any; route?: any }> = ({ navigat
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
-  const [loadingConv, setLoadingConv] = useState(true);
+  const [loadingConv, setLoadingConv] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [refreshingConv, setRefreshingConv] = useState(false);
   const [refreshingMessages, setRefreshingMessages] = useState(false);
@@ -74,17 +75,23 @@ export const ChatScreen: React.FC<{ navigation: any; route?: any }> = ({ navigat
     }
   }, [targetId, targetName, targetSubtitle]);
 
-  // Load conversations list for current user
+  // Load conversations list for current user (cached + SWR for instant load)
   const loadConversations = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshingConv(true);
-    } else {
-      setLoadingConv(true);
     }
     try {
-      const res = await api.get<{ conversations: Conversation[] }>('/api/chat/conversations');
+      const res = await apiCache.get<{ conversations: Conversation[] }>('/api/chat/conversations', {
+        forceRefresh: isRefresh,
+        ttlMs: 2 * 60 * 1000,
+        onBackgroundUpdate: (fresh) => {
+          if (isMountedRef.current && fresh?.conversations) {
+            setConversations(fresh.conversations);
+          }
+        },
+      });
       if (isMountedRef.current) {
-        setConversations(res.conversations || []);
+        setConversations(res?.conversations || []);
       }
     } catch (err) {
       console.warn('[Chat] Conversations fetch error:', err);
@@ -523,6 +530,8 @@ export const ChatScreen: React.FC<{ navigation: any; route?: any }> = ({ navigat
     <View style={styles.screen}>
       <Header
         title="Placement Messages"
+        showBack={Boolean(navigation?.canGoBack && navigation.canGoBack())}
+        onBack={() => navigation.goBack()}
         rightAction={
           role === 'company' ? (
             <TouchableOpacity
@@ -637,12 +646,11 @@ export const ChatScreen: React.FC<{ navigation: any; route?: any }> = ({ navigat
       <Modal
         visible={showNewChatModal}
         animationType="slide"
-        presentationStyle="pageSheet"
         onRequestClose={() => setShowNewChatModal(false)}
       >
         <View style={styles.modalScreen}>
           {/* Modal Header */}
-          <View style={styles.modalHeaderBar}>
+          <View style={[styles.modalHeaderBar, { paddingTop: Math.max(insets.top + 8, 16) }]}>
             <View>
               <Text style={styles.modalTitle}>New Conversation</Text>
               <Text style={styles.modalSubtitle}>Select a candidate from your hiring domains</Text>

@@ -88,6 +88,7 @@ export const StudentDashboardScreen: React.FC<StudentDashboardScreenProps> = ({ 
         '/api/hall-of-fame',
         '/api/student/assessment-access',
         '/api/dashboard/companies',
+        '/api/chat/conversations',
       ]);
     }, 400);
 
@@ -160,6 +161,14 @@ export const StudentDashboardScreen: React.FC<StudentDashboardScreenProps> = ({ 
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Ionicons name="help-circle-outline" size={20} color="#1e293b" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.iconCircleBtn}
+            onPress={() => navigation.navigate('Chat')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="chatbubble-ellipses-outline" size={20} color="#1e293b" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -256,7 +265,7 @@ export const StudentDashboardScreen: React.FC<StudentDashboardScreenProps> = ({ 
             <View style={[styles.metricIconBg, { backgroundColor: '#fef3c7' }]}>
               <Ionicons name="star" size={18} color="#d97706" />
             </View>
-            <Text style={styles.metricValue}>
+            <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>
               {user?.company_confirmed_hire ? 'Offer Confirmed' : isEligible ? 'Qualified' : 'Pending'}
             </Text>
             <Text style={styles.metricLabel}>Hiring Status</Text>
@@ -370,8 +379,10 @@ export const StudentDashboardScreen: React.FC<StudentDashboardScreenProps> = ({ 
                   onPress={() => navigation.navigate('Report')}
                   activeOpacity={0.85}
                 >
-                  <Ionicons name="stats-chart-outline" size={16} color="#14532d" style={{ marginRight: 6 }} />
-                  <Text style={styles.heroWhiteBtnText}>View Performance Report</Text>
+                  <Ionicons name="stats-chart-outline" size={15} color="#14532d" style={{ marginRight: 6 }} />
+                  <Text style={styles.heroWhiteBtnText} numberOfLines={1} adjustsFontSizeToFit>
+                    View Performance Report
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -850,6 +861,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0f172a',
     marginBottom: 2,
+    textAlign: 'center',
   },
   metricLabel: {
     fontSize: 12.5,
@@ -1011,32 +1023,35 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   heroWhiteBtn: {
-    flex: 1,
+    flex: 1.35,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#ffffff',
     borderRadius: 12,
     paddingVertical: 12,
+    paddingHorizontal: 10,
   },
   heroWhiteBtnText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: '#14532d',
+    flexShrink: 1,
   },
   heroOutlineBtn: {
-    flex: 1,
+    flex: 0.9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderRadius: 12,
     paddingVertical: 12,
+    paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   heroOutlineBtnText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: '#ffffff',
   },

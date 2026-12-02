@@ -7,6 +7,7 @@ interface CacheEntry<T = any> {
 }
 
 const MEMORY_CACHE = new Map<string, CacheEntry>();
+const IN_FLIGHT_REQUESTS = new Map<string, Promise<any>>();
 const ASYNC_STORAGE_PREFIX = '@pgi_cache:';
 const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -61,10 +62,24 @@ export const apiCache = {
       }
     }
 
-    // 3. Cache Miss: Fetch from network and populate caches
-    const data = await api.get<T>(path);
-    await this.set(path, data);
-    return data;
+    // 3. Cache Miss: Deduplicate in-flight network requests for the same path
+    const existingInFlight = IN_FLIGHT_REQUESTS.get(path);
+    if (existingInFlight) {
+      return existingInFlight as Promise<T>;
+    }
+
+    const fetchPromise = api
+      .get<T>(path)
+      .then(async (data) => {
+        await this.set(path, data);
+        return data;
+      })
+      .finally(() => {
+        IN_FLIGHT_REQUESTS.delete(path);
+      });
+
+    IN_FLIGHT_REQUESTS.set(path, fetchPromise);
+    return fetchPromise;
   },
 
   /**
@@ -91,8 +106,20 @@ export const apiCache = {
     onBackgroundUpdate?: (data: T) => void
   ): Promise<void> {
     try {
-      const freshData = await api.get<T>(path);
-      await this.set(path, freshData);
+      let fetchPromise = IN_FLIGHT_REQUESTS.get(path) as Promise<T> | undefined;
+      if (!fetchPromise) {
+        fetchPromise = api
+          .get<T>(path)
+          .then(async (data) => {
+            await this.set(path, data);
+            return data;
+          })
+          .finally(() => {
+            IN_FLIGHT_REQUESTS.delete(path);
+          });
+        IN_FLIGHT_REQUESTS.set(path, fetchPromise);
+      }
+      const freshData = await fetchPromise;
       if (onBackgroundUpdate) {
         onBackgroundUpdate(freshData);
       }
