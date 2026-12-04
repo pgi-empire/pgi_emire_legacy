@@ -19,7 +19,8 @@
       "bundleIdentifier": "com.plantgreeninertia.placementportal",
       "infoPlist": {
         "NSCameraUsageDescription": "Plant Green Inertia Placement Portal requires camera access for AI-proctored technical assessments.",
-        "NSPhotoLibraryUsageDescription": "Allows uploading profile pictures and company branding logos."
+        "NSPhotoLibraryUsageDescription": "Allows uploading profile pictures and company branding logos.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -31,7 +32,9 @@
       },
       "permissions": [
         "CAMERA",
-        "NOTIFICATIONS"
+        "NOTIFICATIONS",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
