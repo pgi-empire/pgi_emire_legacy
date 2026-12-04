@@ -22,7 +22,7 @@ interface AuthContextType {
   role: UserRole | null;
   isLoading: boolean;
   login: (credentials: { email: string; password: string }, role: UserRole) => Promise<void>;
-  signup: (data: { full_name: string; college: string; email: string; mobile_number: string; password: string }) => Promise<void>;
+  signup: (data: { full_name: string; college: string; email: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateUserProfileState: (profile: Partial<UserProfile>) => void;
@@ -130,7 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     notificationService.registerForPushNotificationsAsync().catch(() => {});
   };
 
-  const signup = async (data: { full_name: string; college: string; email: string; mobile_number: string; password: string }) => {
+  const signup = async (data: { full_name: string; college: string; email: string; password: string }) => {
     await api.post('/api/auth/student/signup', data, { skipAuth: true });
     // After signup, log them in directly
     await login({ email: data.email, password: data.password }, 'student');

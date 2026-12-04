@@ -33,7 +33,6 @@ export const LoginScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [college, setCollege] = useState('');
-  const [mobileNumber, setMobileNumber] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [trustDevice, setTrustDevice] = useState(true);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -176,13 +175,8 @@ export const LoginScreen: React.FC = () => {
 
   const handleSignup = async () => {
     clearMessages();
-    if (!fullName.trim() || !college.trim() || !mobileNumber.trim() || !email.trim() || !password.trim()) {
-      setErrorMessage('Please fill in all fields including your mobile number.');
-      return;
-    }
-    const digitsOnly = mobileNumber.replace(/\D/g, '');
-    if (digitsOnly.length < 10) {
-      setErrorMessage('Please enter a valid 10-digit mobile number.');
+    if (!fullName.trim() || !college.trim() || !email.trim() || !password.trim()) {
+      setErrorMessage('Please fill in all fields.');
       return;
     }
     if (password.length < 6) {
@@ -199,7 +193,6 @@ export const LoginScreen: React.FC = () => {
         full_name: fullName.trim(),
         college: college.trim(),
         email: email.trim(),
-        mobile_number: mobileNumber.trim(),
         password,
       });
     } catch (err: any) {
@@ -575,22 +568,6 @@ export const LoginScreen: React.FC = () => {
                     placeholderTextColor="#94a3b8"
                     value={college}
                     onChangeText={setCollege}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Mobile Number *</Text>
-                <View style={styles.inputContainer}>
-                  <Ionicons name="call-outline" size={18} color="#64748b" style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="10-digit mobile number"
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="phone-pad"
-                    maxLength={15}
-                    value={mobileNumber}
-                    onChangeText={setMobileNumber}
                   />
                 </View>
               </View>
