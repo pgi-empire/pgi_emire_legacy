@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { showAlert } from '../../context/AlertContext';
 import { NotificationsModal } from '../../components/NotificationsModal';
 import { CandidateAvatar } from '../../components/CandidateAvatar';
+import { calculateProfileStrength } from '../../utils/profileStrength';
 
 export const AssessmentScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -30,7 +31,25 @@ export const AssessmentScreen: React.FC<{ navigation: any }> = ({ navigation }) 
     return baseUrl;
   };
 
+  const profileStrength = user?.profile_strength ?? calculateProfileStrength(user);
+
   const handleCopyLink = async () => {
+    if (profileStrength < 80) {
+      showAlert({
+        title: 'Profile 80% Required',
+        message: `Your profile is currently ${profileStrength}% complete. Please complete at least 80% of your profile before copying the assessment link.`,
+        type: 'warning',
+        buttons: [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Complete Profile',
+            onPress: () => navigation.navigate('Profile'),
+          },
+        ],
+      });
+      return;
+    }
+
     const url = getAssessmentUrl();
     try {
       await Clipboard.setStringAsync(url);
