@@ -131,7 +131,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signup = async (data: { full_name: string; college: string; email: string; password: string }) => {
-    await api.post('/api/auth/student/signup', data, { skipAuth: true });
+    await api.post(
+      '/api/auth/student/signup',
+      { ...data, mobile_number: '0000000000' },
+      { skipAuth: true }
+    );
     // After signup, log them in directly
     await login({ email: data.email, password: data.password }, 'student');
   };

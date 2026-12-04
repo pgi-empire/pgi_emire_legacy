@@ -212,11 +212,6 @@ export const ProfileScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
       showAlert('Validation Error', 'Degree must be at least 2 characters.');
       return;
     }
-    const cleanMobile = mobileNumber.replace(/\D/g, '');
-    if (cleanMobile.length < 10) {
-      showAlert('Validation Error', 'Contact mobile number must be at least 10 digits.');
-      return;
-    }
     if (resumeSummary.trim().length > 0 && resumeSummary.trim().length < 25) {
       showAlert('Validation Error', 'Professional summary must be at least 25 characters.');
       return;
