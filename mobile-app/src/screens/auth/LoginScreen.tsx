@@ -33,6 +33,7 @@ export const LoginScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [college, setCollege] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [trustDevice, setTrustDevice] = useState(true);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -175,7 +176,7 @@ export const LoginScreen: React.FC = () => {
 
   const handleSignup = async () => {
     clearMessages();
-    if (!fullName.trim() || !college.trim() || !email.trim() || !password.trim()) {
+    if (!fullName.trim() || !college.trim() || !mobileNumber.trim() || !email.trim() || !password.trim()) {
       setErrorMessage('Please fill in all fields.');
       return;
     }
@@ -192,6 +193,7 @@ export const LoginScreen: React.FC = () => {
       await signup({
         full_name: fullName.trim(),
         college: college.trim(),
+        mobile_number: mobileNumber.trim(),
         email: email.trim(),
         password,
       });
@@ -568,6 +570,21 @@ export const LoginScreen: React.FC = () => {
                     placeholderTextColor="#94a3b8"
                     value={college}
                     onChangeText={setCollege}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Mobile Number</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="call-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. 9876543210"
+                    placeholderTextColor="#94a3b8"
+                    keyboardType="phone-pad"
+                    value={mobileNumber}
+                    onChangeText={setMobileNumber}
                   />
                 </View>
               </View>
