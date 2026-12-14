@@ -34,6 +34,9 @@ export const LoginScreen: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [college, setCollege] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [degree, setDegree] = useState('');
+  const [languagesKnown, setLanguagesKnown] = useState('');
+  const [district, setDistrict] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [trustDevice, setTrustDevice] = useState(true);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -176,7 +179,16 @@ export const LoginScreen: React.FC = () => {
 
   const handleSignup = async () => {
     clearMessages();
-    if (!fullName.trim() || !college.trim() || !mobileNumber.trim() || !email.trim() || !password.trim()) {
+    if (
+      !fullName.trim() ||
+      !college.trim() ||
+      !mobileNumber.trim() ||
+      !degree.trim() ||
+      !languagesKnown.trim() ||
+      !district.trim() ||
+      !email.trim() ||
+      !password.trim()
+    ) {
       setErrorMessage('Please fill in all fields.');
       return;
     }
@@ -194,6 +206,9 @@ export const LoginScreen: React.FC = () => {
         full_name: fullName.trim(),
         college: college.trim(),
         mobile_number: mobileNumber.trim(),
+        degree: degree.trim(),
+        languages_known: languagesKnown.trim(),
+        district: district.trim(),
         email: email.trim(),
         password,
       });
@@ -585,6 +600,48 @@ export const LoginScreen: React.FC = () => {
                     keyboardType="phone-pad"
                     value={mobileNumber}
                     onChangeText={setMobileNumber}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Degree</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="ribbon-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. B.E. CSE / B.Tech / MBA"
+                    placeholderTextColor="#94a3b8"
+                    value={degree}
+                    onChangeText={setDegree}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Languages Known</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="language-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. English, Tamil, Hindi"
+                    placeholderTextColor="#94a3b8"
+                    value={languagesKnown}
+                    onChangeText={setLanguagesKnown}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>District (Location)</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="location-outline" size={18} color="#64748b" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. Chennai, Coimbatore"
+                    placeholderTextColor="#94a3b8"
+                    value={district}
+                    onChangeText={setDistrict}
                   />
                 </View>
               </View>
